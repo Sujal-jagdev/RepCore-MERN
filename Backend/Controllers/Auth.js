@@ -20,9 +20,6 @@ const transporter = nodemailer.createTransport({
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASSWORD,
     },
-    tls: {
-        rejectUnauthorized: false, // localhost/test ke liye
-    },
 });
 
 
@@ -90,7 +87,7 @@ module.exports.signup = async (req, res) => {
             userId: user._id
         });
     } catch (error) {
-        console.error("Signup error:", error);
+        console.log("Signup error:", error);
         res.status(500).json({ message: "Something went wrong during registration", error: error.message })
     }
 }
