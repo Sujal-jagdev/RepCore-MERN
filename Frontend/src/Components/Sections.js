@@ -1,3 +1,6 @@
+import bottelImg from "../assets/bottel.jpg"
+import backpackImg from "../assets/backpack.jpg"
+
 export const categories = [
   { img: "https://www.gymshark.com/_next/image?url=https%3A%2F%2Fimages.ctfassets.net%2Fwl6q2in9o7k3%2F3gBVkiycBYFcsOceDGobu2%2Feacbe216d5c89024086e7b0773a6ec89%2FHeadless_Cards_-_21744059.png&w=640&q=90", title: "CONDITIONING" },
   { img: "https://www.gymshark.com/_next/image?url=https%3A%2F%2Fimages.ctfassets.net%2Fwl6q2in9o7k3%2F11ubWWdPm0pwyQjR22Bhrf%2F9ccb4725301e7a142f84af4b362f28f3%2FHeadless_Cards_-_21744123.png&w=640&q=90", title: "LIFTING" },
@@ -6,8 +9,8 @@ export const categories = [
 
 export const products = [
   { img: "https://cdn.shopify.com/s/files/1/0156/6146/products/MeshTruckerBlackI2A3P-BBBB.93_1664x.jpg?v=1666898603", alt: "Cap" },
-  { img: "https://cdn.shopify.com/s/files/1/0156/6146/products/1LWaterBottleBlack-I2A6T-BBBB20_1664x.jpg?v=1673514746", alt: "Bottle" },
-  { img: "https://cdn.shopify.com/s/files/1/0156/6146/files/6_8dc6068a-6af1-41ad-8131-dc9d80ccabba.jpg?v=1740563119", alt: "Backpack" },
+  { img: bottelImg, alt: "Bottle" },
+  { img: backpackImg, alt: "Backpack" },
 ];
 
 export const shopCategories = [
