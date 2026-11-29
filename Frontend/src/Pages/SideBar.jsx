@@ -1,110 +1,134 @@
-import React, { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { getData, HLPrice, LHPrice, sortbyColor, sorting } from "../Redux/ProductSortSlice";
+import React, { useState } from "react";
+import { useDispatch } from "react-redux";
+import { HLPrice, LHPrice, sortbyColor, sorting } from "../Redux/ProductSortSlice";
+import { FiSliders, FiTag, FiDroplet, FiArrowUp, FiArrowDown, FiCheck } from "react-icons/fi";
+import '../Style/ProductPages.css';
 
-const Sidebar = ({ items }) => {
+const Sidebar = ({ items = [] }) => {
   const dispatch = useDispatch();
   const [activeType, setActiveType] = useState(null);
   const [activeColor, setActiveColor] = useState(null);
+  const [activeSort, setActiveSort] = useState(null);
 
   const SortProduct = (item) => {
-    setActiveType(item);
-    dispatch(sorting(item));
+    if (activeType === item) {
+      setActiveType(null);
+      dispatch(sorting(""));
+    } else {
+      setActiveType(item);
+      dispatch(sorting(item));
+    }
   };
 
   const SortProductByColor = (color) => {
-    setActiveColor(color);
-    dispatch(sortbyColor(color));
+    if (activeColor === color) {
+      setActiveColor(null);
+      dispatch(sortbyColor(""));
+    } else {
+      setActiveColor(color);
+      dispatch(sortbyColor(color));
+    }
   };
 
+  const handlePriceHighToLow = () => {
+    setActiveSort("hl");
+    dispatch(HLPrice());
+  };
+
+  const handlePriceLowToHigh = () => {
+    setActiveSort("lh");
+    dispatch(LHPrice());
+  };
+
+  const colors = ["black", "white", "gray", "blue", "green", "brown", "red", "pink", "purple"];
+
   return (
-    <>
-      <div
-        className="col-12 p-3 bg-light border rounded shadow-sm position-sticky top-0"
-        style={{
-          height: "100vh",
-          overflowY: "auto",
-          paddingRight: "10px",
-        }}
-      >
-        <h5 className="mb-3 fw-bolder d-flex align-items-center">
-          <i className="bi bi-funnel-fill me-2"></i>
-          Sort By
-        </h5>
-        <div className="mb-3">
-          <button
-            className="btn btn-outline-dark w-100 mb-2 d-flex align-items-center justify-content-between"
-            onClick={() => dispatch(HLPrice())}
-            data-bs-dismiss="offcanvas" aria-label="Close"
-          >
-            <span>Price: High to Low</span>
-            <i className="bi bi-arrow-down"></i>
-          </button>
-          <button
-            className="btn btn-outline-dark w-100 d-flex align-items-center justify-content-between"
-            onClick={() => dispatch(LHPrice())}
-            data-bs-dismiss="offcanvas" aria-label="Close"
-          >
-            <span>Price: Low to High</span>
-            <i className="bi bi-arrow-up"></i>
-          </button>
-        </div>
-
-        <hr />
-
-        <h5 className="mb-3 fw-bolder mt-4 d-flex align-items-center">
-          <i className="bi bi-tags-fill me-2"></i>
-          Product Type
-        </h5>
-        <div className="product-type-container">
-          {items.map((item, index) => (
-            <div 
-              key={index}
-              className={`product-type-item mb-2 p-3 rounded ${activeType === item ? 'bg-dark text-white' : 'bg-light'}`}
-              style={{ cursor: 'pointer', transition: 'all 0.3s ease' }}
-              onClick={() => SortProduct(item)}
-              data-bs-dismiss="offcanvas" aria-label="Close"
-            >
-              <div className="d-flex align-items-center justify-content-between">
-                <span style={{ fontSize: '0.95rem' }}>{item}</span>
-                {activeType === item && <i className="bi bi-check-circle-fill"></i>}
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <hr />
-
-        <h5 className="mb-3 fw-bolder mt-4 d-flex align-items-center">
-          <i className="bi bi-palette-fill me-2"></i>
-          Color
-        </h5>
-        <div className="d-flex flex-wrap">
-          {["blue", "black", "white", "brown", "green", "pink", "gray", "purple", "red"].map((color, index) => (
-            <div key={index} className="m-1 position-relative">
-              <button
-                className={`btn rounded-circle ${activeColor === color ? 'border-3 border-dark' : 'border'}`}
-                onClick={() => SortProductByColor(color)}
-                style={{ 
-                  backgroundColor: color, 
-                  width: "40px", 
-                  height: "40px",
-                  transition: 'all 0.2s ease',
-                  transform: activeColor === color ? 'scale(1.1)' : 'scale(1)'
-                }}
-                data-bs-dismiss="offcanvas" aria-label="Close"
-              >
-                {activeColor === color && (
-                  <span className="position-absolute top-50 start-50 translate-middle">
-                    <i className="bi bi-check-lg" style={{ color: ['white', 'yellow', 'pink'].includes(color) ? 'black' : 'white' }}></i>
-                  </span>
-                )}
-              </button>
-            </div>
-          ))}
-        </div>
+    <div className="rep-sidebar-card">
+      {/* Sort Section */}
+      <div className="rep-sidebar-heading">
+        <FiSliders />
+        <span>Sort By Price</span>
       </div>
-    </>
+      <div className="rep-sort-group">
+        <button
+          type="button"
+          className={`rep-sort-option ${activeSort === "hl" ? "active" : ""}`}
+          onClick={handlePriceHighToLow}
+          data-bs-dismiss="offcanvas"
+          aria-label="Sort High to Low"
+        >
+          <span>Price: High to Low</span>
+          <FiArrowDown />
+        </button>
+        <button
+          type="button"
+          className={`rep-sort-option ${activeSort === "lh" ? "active" : ""}`}
+          onClick={handlePriceLowToHigh}
+          data-bs-dismiss="offcanvas"
+          aria-label="Sort Low to High"
+        >
+          <span>Price: Low to High</span>
+          <FiArrowUp />
+        </button>
+      </div>
+
+      <hr className="rep-sidebar-divider" />
+
+      {/* Product Type Filter */}
+      {items.length > 0 && (
+        <>
+          <div className="rep-sidebar-heading">
+            <FiTag />
+            <span>Category Type</span>
+          </div>
+          <div className="rep-type-list">
+            {items.map((item, index) => (
+              <div
+                key={index}
+                className={`rep-type-item ${activeType === item ? "active" : ""}`}
+                onClick={() => SortProduct(item)}
+                data-bs-dismiss="offcanvas"
+                aria-label={item}
+              >
+                <span>{item}</span>
+                {activeType === item && <FiCheck size={14} />}
+              </div>
+            ))}
+          </div>
+          <hr className="rep-sidebar-divider" />
+        </>
+      )}
+
+      {/* Color Filter */}
+      <div className="rep-sidebar-heading">
+        <FiDroplet />
+        <span>Filter by Color</span>
+      </div>
+      <div className="rep-colors-grid">
+        {colors.map((color, index) => (
+          <button
+            key={index}
+            type="button"
+            className={`rep-color-swatch ${activeColor === color ? "active" : ""}`}
+            onClick={() => SortProductByColor(color)}
+            style={{
+              backgroundColor: color,
+              border: color === "white" ? "1px solid #d1d5db" : "none"
+            }}
+            title={color.charAt(0).toUpperCase() + color.slice(1)}
+            data-bs-dismiss="offcanvas"
+            aria-label={color}
+          >
+            {activeColor === color && (
+              <FiCheck
+                size={14}
+                color={["white", "yellow", "pink"].includes(color) ? "#000000" : "#ffffff"}
+              />
+            )}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 };
 

@@ -22,7 +22,6 @@ export const AddProductToCart = createAsyncThunk('AddToCart/AddProductToCart', a
             size
         }, { withCredentials: true })
         
-        alert("Product Added Successfully to Cart")
         return res.data; // This should contain { message, cart }
     } catch (error) {
         console.log("Add to cart error:", error);

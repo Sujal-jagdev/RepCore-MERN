@@ -1,75 +1,109 @@
 import axios from 'axios';
 import React, { useState, useEffect } from 'react';
-import { SiTicktick } from "react-icons/si";
-import { GoAlertFill } from "react-icons/go";
-import { FaUser, FaEnvelope, FaLock, FaPhone, FaImage, FaSignInAlt, FaUserPlus } from "react-icons/fa";
 import { useNavigate, useLocation, Link } from 'react-router-dom';
+import {
+  FiMail,
+  FiLock,
+  FiUser,
+  FiPhone,
+  FiCamera,
+  FiEye,
+  FiEyeOff,
+  FiArrowRight,
+  FiCheckCircle,
+  FiAlertCircle
+} from 'react-icons/fi';
 import { API, useAuth } from '../Contexts/AllContext';
 import '../Style/Login.css';
 
 const AuthForm = () => {
+  const [activeTab, setActiveTab] = useState('login'); // 'login' | 'signup'
+
+  // Form states
   const [fullname, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [contact, setcontact] = useState('');
-  const [userpicture, setuserpicture] = useState('');
+  const [contact, setContact] = useState('');
+  const [userpicture, setUserpicture] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+
+  // UI states
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [signupLoading, setSignupLoading] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
+  const [signupStatus, setSignupStatus] = useState(null); // { type: 'success' | 'error', message: '' }
+  const [loginStatus, setLoginStatus] = useState(null);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const [signupStatus, setSignupStatus] = useState(null); // null, 'success', 'error'
-  const [loginStatus, setLoginStatus] = useState(null);   // null, 'success', 'error'
-
   const { isAuthenticated, login, setAuthFromResponse } = useAuth();
 
-  // Get redirect path from location state or default to profile
   const from = location.state?.from || '/user/profile';
-  const message = location.state?.message || null;
+  const redirectedMessage = location.state?.message || null;
 
-  // Redirect if already logged in
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(from);
+      navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
 
-  // Show message from redirect if exists
   useEffect(() => {
-    if (message) {
-      setLoginStatus('error');
+    if (redirectedMessage) {
+      setLoginStatus({ type: 'error', message: redirectedMessage });
     }
-  }, [message]);
+  }, [redirectedMessage]);
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setUserpicture(file);
+      const previewUrl = URL.createObjectURL(file);
+      setImagePreview(previewUrl);
+    }
+  };
 
   const handleSignUpSubmit = async (e) => {
     e.preventDefault();
     setSignupLoading(true);
-    setLoginStatus(null);
+    setSignupStatus(null);
+
     try {
       const formData = new FormData();
-      formData.append('userpicture', userpicture);
-      formData.append("fullname", fullname);
-      formData.append("email", email);
-      formData.append("password", password);
-      formData.append("contact", contact);
+      if (userpicture) {
+        formData.append('userpicture', userpicture);
+      }
+      formData.append('fullname', fullname.trim());
+      formData.append('email', email.trim());
+      formData.append('password', password);
+      formData.append('contact', contact.trim());
 
       const response = await axios.post(`${API}/user/signup`, formData, { withCredentials: true });
-      setSignupStatus('success');
 
-      // Auto-login: set auth state directly from signup response (no verification needed)
+      setSignupStatus({
+        type: 'success',
+        message: 'Account created successfully! Welcome to RepCore.'
+      });
+
+      // Directly authenticate user without mail verification
       if (response.data.token) {
-        setAuthFromResponse(response.data.token, response.data.user);
+        if (typeof setAuthFromResponse === 'function') {
+          setAuthFromResponse(response.data.token, response.data.user);
+        } else {
+          localStorage.setItem('token', response.data.token);
+          axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
+        }
       }
 
       setTimeout(() => {
-        navigate(from);
+        navigate(from, { replace: true });
       }, 1000);
     } catch (error) {
-      console.log(error);
-      setSignupStatus('error');
+      const errMessage = error.response?.data?.message || 'Failed to create account. Please try again.';
+      setSignupStatus({ type: 'error', message: errMessage });
     } finally {
       setSignupLoading(false);
     }
@@ -78,247 +112,300 @@ const AuthForm = () => {
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginLoading(true);
-    setSignupStatus(null);
+    setLoginStatus(null);
+
     try {
-      const result = await login(loginEmail, loginPassword);
+      const result = await login(loginEmail.trim(), loginPassword);
 
       if (result.success) {
-        setLoginStatus('success');
+        setLoginStatus({
+          type: 'success',
+          message: 'Welcome back! Redirecting...'
+        });
         setTimeout(() => {
-          navigate(from);
-        }, 1000);
+          navigate(from, { replace: true });
+        }, 800);
       } else {
-        setLoginStatus('error');
+        setLoginStatus({
+          type: 'error',
+          message: result.error || 'Invalid email or password. Please try again.'
+        });
       }
     } catch (error) {
-      console.log(error);
-      setLoginStatus('error');
+      setLoginStatus({
+        type: 'error',
+        message: 'An unexpected error occurred. Please try again later.'
+      });
     } finally {
       setLoginLoading(false);
     }
   };
 
   return (
-    <div className="login-container">
-      <div className="container">
-        <div className="login-card">
-          <div className="card-body p-3">
-            {/* Signup Alerts */}
-            {signupStatus === 'success' && (
-              <div className="alert alert-success d-flex align-items-center animate-in" role="alert">
-                <SiTicktick className='fs-5 me-2' />
-                <div>
-                  Account created successfully! Welcome to RepCore.
-                </div>
-              </div>
+    <div className="rep-auth-wrapper">
+      <div className="rep-auth-card">
+        {/* Brand Header */}
+        <div className="rep-auth-header">
+          <span className="rep-auth-pill">REPCORE ESSENTIALS</span>
+          <h1 className="rep-auth-title">
+            {activeTab === 'login' ? 'Sign in to your account' : 'Create your account'}
+          </h1>
+          <p className="rep-auth-subtitle">
+            {activeTab === 'login'
+              ? 'Welcome back! Please enter your details.'
+              : 'Join RepCore for priority access, orders, and rewards.'}
+          </p>
+        </div>
+
+        {/* Tab Switcher */}
+        <div className="rep-auth-tabs">
+          <button
+            type="button"
+            className={`rep-auth-tab ${activeTab === 'login' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('login'); setLoginStatus(null); }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`rep-auth-tab ${activeTab === 'signup' ? 'active' : ''}`}
+            onClick={() => { setActiveTab('signup'); setSignupStatus(null); }}
+          >
+            Create Account
+          </button>
+          <div className={`rep-tab-slider ${activeTab === 'signup' ? 'slide-right' : ''}`} />
+        </div>
+
+        {/* Alerts */}
+        {activeTab === 'login' && loginStatus && (
+          <div className={`rep-status-banner ${loginStatus.type}`}>
+            {loginStatus.type === 'success' ? (
+              <FiCheckCircle className="banner-icon" />
+            ) : (
+              <FiAlertCircle className="banner-icon" />
             )}
-            {signupStatus === 'error' && (
-              <div className="alert alert-danger d-flex align-items-center animate-in" role="alert">
-                <GoAlertFill className='fs-5 me-2' />
-                <div>
-                  Failed to create account. Please try again.
-                </div>
-              </div>
-            )}
-
-            {/* Login Alerts */}
-            {loginStatus === 'success' && (
-              <div className="alert alert-success d-flex align-items-center animate-in" role="alert">
-                <SiTicktick className='fs-5 me-2' />
-                <div>
-                  Welcome back to RepCore!
-                </div>
-              </div>
-            )}
-            {loginStatus === 'error' && (
-              <div className="alert alert-danger d-flex align-items-center animate-in" role="alert">
-                <GoAlertFill className='fs-5 me-2' />
-                <div>
-                  Email or password is incorrect. Please try again.
-                </div>
-              </div>
-            )}
-            <div className="row justify-content-center align-items-center gap-3">
-              {/* Sign Up Form */}
-              <div className="col-lg-4 col-md-5 col-sm-10 col-12 mb-3 animate-in" style={{ animationDelay: '0.1s' }}>
-                <div className="form-card">
-                  <div className="card-body p-0">
-                    <h3 className="form-title text-center mb-1">Welcome to <span className="brand-name">RepCore</span></h3>
-                    <p className="form-subtitle text-center text-muted mb-3">Create your account</p>
-
-                    <form onSubmit={handleSignUpSubmit} encType="multipart/form-data">
-
-                      <div className="input-group">
-                        <label className="form-label text-muted">Full Name</label>
-                        <div className="position-relative">
-                          <FaUser className="input-group-icon" />
-                          <input
-                            type="text"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="Enter your full name"
-                            value={fullname}
-                            onChange={(e) => setFullName(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="input-group">
-                        <label className="form-label text-muted">Email Address</label>
-                        <div className="position-relative">
-                          <FaEnvelope className="input-group-icon" />
-                          <input
-                            type="email"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="Enter your email"
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="input-group">
-                        <label className="form-label text-muted">Password</label>
-                        <div className="position-relative">
-                          <FaLock className="input-group-icon" />
-                          <input
-                            type="password"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="Create a password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="input-group">
-                        <label className="form-label text-muted">Contact Number</label>
-                        <div className="position-relative">
-                          <FaPhone className="input-group-icon" />
-                          <input
-                            type="number"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="+91 Contact Number"
-                            value={contact}
-                            onChange={(e) => setcontact(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="input-group mb-3">
-                        <label className="form-label text-muted">Profile Picture</label>
-                        <div className="position-relative">
-                          <FaImage className="input-group-icon" />
-                          <input
-                            type="file"
-                            className="form-control form-control-lg form-control-icon"
-                            name='userpicture'
-                            onChange={(e) => setuserpicture(e.target.files[0])}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        className="btn text-light btn-gradient w-100 mb-2 d-flex align-items-center justify-content-center"
-                        disabled={signupLoading || loginLoading}
-                      >
-                        {signupLoading ? (
-                          'Creating Account...'
-                        ) : (
-                          <>
-                            <FaUserPlus className="me-1 " size={14} /> Create Account
-                          </>
-                        )}
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              </div>
-
-              {/* Login Form */}
-              <div className="col-lg-4 col-md-5 col-sm-10 col-12 mb-3 animate-in" style={{ animationDelay: '0.3s' }}>
-                <div className="form-card">
-                  <div className="card-body p-0">
-                    <h3 className="form-title text-center mb-1">Login to Your Account</h3>
-                    <p className="form-subtitle text-center text-muted mb-3">Welcome back to RepCore</p>
-
-                    <form onSubmit={handleLoginSubmit}>
-                      <div className="input-group">
-                        <label className="form-label text-muted">Email Address</label>
-                        <div className="position-relative">
-                          <FaEnvelope className="input-group-icon" />
-                          <input
-                            type="email"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="Enter your email"
-                            value={loginEmail}
-                            onChange={(e) => setLoginEmail(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="input-group mb-4">
-                        <label className="form-label text-muted">Password</label>
-                        <div className="position-relative">
-                          <FaLock className="input-group-icon" />
-                          <input
-                            type="password"
-                            className="form-control form-control-lg form-control-icon"
-                            placeholder="Enter your password"
-                            value={loginPassword}
-                            onChange={(e) => setLoginPassword(e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="submit"
-                        className="btn text-light btn-gradient w-100 mb-2 d-flex align-items-center justify-content-center"
-                        disabled={loginLoading || signupLoading}
-                      >
-                        {loginLoading ? (
-                          'Logging in...'
-                        ) : (
-                          <>
-                            <FaSignInAlt className="me-1" size={14} /> Login
-                          </>
-                        )}
-                      </button>
-
-                      <div className="text-center mt-2">
-                        <Link to={"/forgotpassword"} className="text-decoration-none small text-muted">Forgot your password?</Link>
-                      </div>
-                    </form>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Divider for mobile view */}
-            <div className="d-block d-md-none my-4">
-              <div className="divider">
-                <span>OR</span>
-              </div>
-            </div>
-
+            <span>{loginStatus.message}</span>
           </div>
-        </div>
+        )}
 
-        {/* Minimal decoration */}
-        <div className="position-absolute top-0 end-0 mt-5 me-5 d-none d-lg-block">
-          <div className="rounded-circle" style={{ width: '100px', height: '100px', border: '1px solid #e9ecef' }}></div>
-        </div>
-        <div className="position-absolute bottom-0 start-0 mb-5 ms-5 d-none d-lg-block">
-          <div className="rounded-circle" style={{ width: '150px', height: '150px', border: '1px solid #e9ecef' }}></div>
-        </div>
+        {activeTab === 'signup' && signupStatus && (
+          <div className={`rep-status-banner ${signupStatus.type}`}>
+            {signupStatus.type === 'success' ? (
+              <FiCheckCircle className="banner-icon" />
+            ) : (
+              <FiAlertCircle className="banner-icon" />
+            )}
+            <span>{signupStatus.message}</span>
+          </div>
+        )}
+
+        {/* --- SIGN IN FORM --- */}
+        {activeTab === 'login' && (
+          <form className="rep-auth-form" onSubmit={handleLoginSubmit}>
+            <div className="rep-input-group">
+              <label className="rep-label" htmlFor="login-email">Email Address</label>
+              <div className="rep-input-box">
+                <FiMail className="rep-field-icon" />
+                <input
+                  id="login-email"
+                  type="email"
+                  className="rep-input"
+                  placeholder="name@example.com"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="rep-input-group">
+              <div className="rep-label-row">
+                <label className="rep-label" htmlFor="login-password">Password</label>
+                <Link to="/forgotpassword" className="rep-forgot-link">Forgot password?</Link>
+              </div>
+              <div className="rep-input-box">
+                <FiLock className="rep-field-icon" />
+                <input
+                  id="login-password"
+                  type={showLoginPassword ? 'text' : 'password'}
+                  className="rep-input has-toggle"
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="rep-eye-toggle"
+                  onClick={() => setShowLoginPassword(!showLoginPassword)}
+                  aria-label="Toggle password visibility"
+                >
+                  {showLoginPassword ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="rep-submit-btn"
+              disabled={loginLoading}
+            >
+              {loginLoading ? (
+                <span className="rep-btn-spinner" />
+              ) : (
+                <>
+                  <span>Sign In</span>
+                  <FiArrowRight className="btn-arrow" />
+                </>
+              )}
+            </button>
+
+            <div className="rep-form-footer">
+              <span>Don't have an account?</span>
+              <button
+                type="button"
+                className="rep-switch-btn"
+                onClick={() => { setActiveTab('signup'); setSignupStatus(null); }}
+              >
+                Sign up
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* --- CREATE ACCOUNT FORM --- */}
+        {activeTab === 'signup' && (
+          <form className="rep-auth-form" onSubmit={handleSignUpSubmit} encType="multipart/form-data">
+            {/* Avatar Upload */}
+            <div className="rep-avatar-section">
+              <label htmlFor="userpicture-input" className="rep-avatar-label">
+                <div className={`rep-avatar-ring ${imagePreview ? 'has-image' : ''}`}>
+                  {imagePreview ? (
+                    <img src={imagePreview} alt="Profile preview" className="rep-avatar-img" />
+                  ) : (
+                    <div className="rep-avatar-empty">
+                      <FiCamera className="rep-camera-icon" />
+                      <span className="rep-upload-text">Upload</span>
+                    </div>
+                  )}
+                </div>
+              </label>
+              <input
+                id="userpicture-input"
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                required
+                style={{ display: 'none' }}
+              />
+              <span className="rep-avatar-hint">Click circle to upload profile photo</span>
+            </div>
+
+            <div className="rep-input-row">
+              <div className="rep-input-group">
+                <label className="rep-label" htmlFor="signup-name">Full Name</label>
+                <div className="rep-input-box">
+                  <FiUser className="rep-field-icon" />
+                  <input
+                    id="signup-name"
+                    type="text"
+                    className="rep-input"
+                    placeholder="Full name"
+                    value={fullname}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="rep-input-group">
+                <label className="rep-label" htmlFor="signup-contact">Phone Number</label>
+                <div className="rep-input-box">
+                  <FiPhone className="rep-field-icon" />
+                  <input
+                    id="signup-contact"
+                    type="tel"
+                    className="rep-input"
+                    placeholder="Contact number"
+                    value={contact}
+                    onChange={(e) => setContact(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="rep-input-group">
+              <label className="rep-label" htmlFor="signup-email">Email Address</label>
+              <div className="rep-input-box">
+                <FiMail className="rep-field-icon" />
+                <input
+                  id="signup-email"
+                  type="email"
+                  className="rep-input"
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="rep-input-group">
+              <label className="rep-label" htmlFor="signup-password">Password</label>
+              <div className="rep-input-box">
+                <FiLock className="rep-field-icon" />
+                <input
+                  id="signup-password"
+                  type={showSignupPassword ? 'text' : 'password'}
+                  className="rep-input has-toggle"
+                  placeholder="Create password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  className="rep-eye-toggle"
+                  onClick={() => setShowSignupPassword(!showSignupPassword)}
+                  aria-label="Toggle password visibility"
+                >
+                  {showSignupPassword ? <FiEyeOff /> : <FiEye />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="rep-submit-btn"
+              disabled={signupLoading}
+            >
+              {signupLoading ? (
+                <span className="rep-btn-spinner" />
+              ) : (
+                <>
+                  <span>Create Account</span>
+                  <FiArrowRight className="btn-arrow" />
+                </>
+              )}
+            </button>
+
+            <div className="rep-form-footer">
+              <span>Already have an account?</span>
+              <button
+                type="button"
+                className="rep-switch-btn"
+                onClick={() => { setActiveTab('login'); setLoginStatus(null); }}
+              >
+                Sign in
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );
