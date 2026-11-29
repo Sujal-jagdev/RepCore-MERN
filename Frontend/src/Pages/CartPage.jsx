@@ -38,7 +38,7 @@ const CartPage = () => {
                         return typeof item === 'object' && item.productId ? item.productId : item;
                     }))];
 
-                    console.log("Extracted unique product IDs:", uniqueProductIDs);
+                    // console.log("Extracted unique product IDs:", uniqueProductIDs);
 
                     if (uniqueProductIDs.length > 0) {
                         dispatch(GetProductFromID(uniqueProductIDs));
@@ -313,7 +313,7 @@ const CartPage = () => {
                                 <h2>Cart Items</h2>
                                 <span className="item-count-badge">{uniqueProducts.length} items</span>
                             </div>
-                            
+
                             <div className="items-list">
                                 {uniqueProducts.map((product) => (
                                     <div className="cart-item" key={product._id}>
@@ -332,7 +332,7 @@ const CartPage = () => {
                                                 <h3 className="item-name">{product.name}</h3>
                                                 <p className="item-category">{product.category}</p>
                                             </div>
-                                            
+
                                             <div className="item-pricing">
                                                 <span className="current-price">₹{product.price}</span>
                                                 {product.mrp && product.mrp > product.price && (
@@ -442,7 +442,7 @@ const CartPage = () => {
                                 >
                                     {isAuthenticated ? 'Proceed to Checkout' : 'Login to Checkout'}
                                 </button>
-                                
+
                                 <div className="secure-checkout">
                                     <i className="bi bi-shield-check"></i>
                                     <span>Secure checkout</span>

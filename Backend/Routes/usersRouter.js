@@ -6,8 +6,6 @@ const {
     login, 
     logout, 
     profile, 
-    verifyOTP, 
-    resendOTP, 
     forgotPassword, 
     resetPassword,
     updateProfile 
@@ -20,8 +18,6 @@ const bcrypt = require("bcrypt");
 
 // Authentication routes
 userRouter.post("/signup", upload.single("userpicture"), signup);
-userRouter.post("/verify-otp", verifyOTP);
-userRouter.post("/resend-otp", resendOTP);
 userRouter.post("/login", login);
 userRouter.get("/logout", logout);
 

@@ -18,7 +18,6 @@ import OrderHistory from './Pages/OrderHistory';
 import UserProfile from './Pages/UserProfile';
 import Wishlist from './Pages/Wishlist';
 import ProductDetail from './Pages/ProductDetail';
-import VerifyEmail from './Pages/VerifyEmail';
 import Cookies from 'js-cookie';
 import Footer from './Components/Footer';
 import { useAuth } from './Contexts/AllContext';
@@ -58,7 +57,7 @@ function App() {
                 <Route path="/accessories" element={<Accessories />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/forgotpassword" element={<ForgotPass />} />
-                <Route path="/verify-email" element={<VerifyEmail />} />
+                {/* Verify email route removed - email verification disabled */}
                 <Route path="/reset-password/:token" element={<ResetPass />} />
                 <Route path="/profile" element={
                     <ProtectedRoute>
@@ -105,7 +104,6 @@ function App() {
                  location.pathname !== '/checkout' &&
                  location.pathname !== '/cartpage' &&
                  location.pathname !== '/login' &&
-                 location.pathname !== '/verify-email' &&
                  <Footer />}
             </div>
 

@@ -8,44 +8,6 @@ const multer = require("multer");
 const nodemailer = require("nodemailer");
 const crypto = require("crypto");
 
-// Helper function to generate OTP
-const generateOTP = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString();
-};
-
-// Configure nodemailer
-const transporter = nodemailer.createTransport({
-    service: process.env.EMAIL_SERVICE || "gmail",
-    auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASSWORD,
-    },
-});
-
-
-// Send verification email
-const sendVerificationEmail = async (email, otp) => {
-    const mailOptions = {
-        from: process.env.EMAIL_USER,
-        to: email,
-        subject: 'RepCore - Email Verification',
-        html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e0e0e0; border-radius: 5px;">
-                <h2 style="color: #333;">Welcome to RepCore!</h2>
-                <p>Thank you for registering with us. Please use the following OTP to verify your email address:</p>
-                <div style="background-color: #f5f5f5; padding: 10px; text-align: center; font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 20px 0;">
-                    ${otp}
-                </div>
-                <p>This OTP is valid for 10 minutes.</p>
-                <p>If you didn't request this verification, please ignore this email.</p>
-                <p>Best regards,<br>The RepCore Team</p>
-            </div>
-        `
-    };
-
-    return transporter.sendMail(mailOptions);
-};
-
 // Create User
 module.exports.signup = async (req, res) => {
     const { fullname, email, password, contact } = req.body;
@@ -57,34 +19,36 @@ module.exports.signup = async (req, res) => {
             return res.status(400).json({ message: "Email already registered" });
         }
 
-        // Generate OTP
-        const otp = generateOTP();
-        const otpExpiry = new Date();
-        otpExpiry.setMinutes(otpExpiry.getMinutes() + 10); // OTP valid for 10 minutes
-
         // Hash Password
         const hash = await bcrypt.hash(password, 10);
 
-        // Create user with verification pending
+        // Create user (already verified, no OTP needed)
         const user = await userModel.create({
             fullname,
             email,
             password: hash,
             contact,
             userpicture: req.file ? req.file.buffer : undefined,
-            isVerified: false,
-            verificationOTP: {
-                code: otp,
-                expiresAt: otpExpiry
-            }
+            isVerified: true,
         });
 
-        // Send verification email
-        await sendVerificationEmail(email, otp);
+        // Generate token and log the user in immediately
+        const token = GenrateToken(user);
 
-        res.status(201).json({
-            message: "Registration successful! Please check your email for verification code.",
-            userId: user._id
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+        }).status(201).json({
+            message: "Registration successful! Welcome to RepCore!",
+            token: token,
+            user: {
+                _id: user._id,
+                fullname: user.fullname,
+                email: user.email,
+                contact: user.contact,
+                isAuthenticated: true
+            }
         });
     } catch (error) {
         console.log("Signup error:", error);
@@ -176,15 +140,6 @@ module.exports.login = async (req, res) => {
 
         if (!user) {
             return res.status(400).json({ message: "Invalid Email Or Password!" })
-        }
-
-        // Check if user is verified
-        if (!user.isVerified) {
-            return res.status(403).json({
-                message: "Email not verified. Please verify your email first.",
-                needsVerification: true,
-                userId: user._id
-            });
         }
 
         const passwordMatch = await bcrypt.compare(password, user.password);

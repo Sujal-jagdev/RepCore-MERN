@@ -22,8 +22,9 @@ const AuthForm = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [signupStatus, setSignupStatus] = useState(null); // null, 'success', 'error'
-  const [loginStatus, setLoginStatus] = useState(null); // null, 'success', 'error'
-  const { isAuthenticated } = useAuth();
+  const [loginStatus, setLoginStatus] = useState(null);   // null, 'success', 'error'
+
+  const { isAuthenticated, login, setAuthFromResponse } = useAuth();
 
   // Get redirect path from location state or default to profile
   const from = location.state?.from || '/user/profile';
@@ -31,9 +32,7 @@ const AuthForm = () => {
 
   // Redirect if already logged in
   useEffect(() => {
-    console.log('Authentication state changed:', isAuthenticated);
     if (isAuthenticated) {
-      console.log('User is authenticated, redirecting to:', from);
       navigate(from);
     }
   }, [isAuthenticated, navigate, from]);
@@ -48,9 +47,7 @@ const AuthForm = () => {
   const handleSignUpSubmit = async (e) => {
     e.preventDefault();
     setSignupLoading(true);
-    // Reset login status when attempting signup
     setLoginStatus(null);
-    // Handle the sign-up logic here
     try {
       const formData = new FormData();
       formData.append('userpicture', userpicture);
@@ -61,8 +58,15 @@ const AuthForm = () => {
 
       const response = await axios.post(`${API}/user/signup`, formData, { withCredentials: true });
       setSignupStatus('success');
-      // Redirect to email verification page with user ID
-      navigate(`/verify-email`, { state: { email: email, userId: response.data.userId } });
+
+      // Auto-login: set auth state directly from signup response (no verification needed)
+      if (response.data.token) {
+        setAuthFromResponse(response.data.token, response.data.user);
+      }
+
+      setTimeout(() => {
+        navigate(from);
+      }, 1000);
     } catch (error) {
       console.log(error);
       setSignupStatus('error');
@@ -71,26 +75,18 @@ const AuthForm = () => {
     }
   };
 
-  const { login } = useAuth();
-
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginLoading(true);
-    // Reset signup status when attempting login
     setSignupStatus(null);
     try {
-      // Use the login function from AuthContext instead of direct API call
       const result = await login(loginEmail, loginPassword);
 
       if (result.success) {
         setLoginStatus('success');
-        // Short delay to show success message before redirecting
         setTimeout(() => {
           navigate(from);
         }, 1000);
-      } else if (result.needsVerification) {
-        // If email is not verified, redirect to verification page
-        navigate('/verify-email', { state: { email: loginEmail, userId: result.userId } });
       } else {
         setLoginStatus('error');
       }

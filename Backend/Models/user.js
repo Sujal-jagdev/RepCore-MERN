@@ -29,11 +29,7 @@ const userSchema = new mongoose.Schema({
     },
     isVerified: {
         type: Boolean,
-        default: false
-    },
-    verificationOTP: {
-        code: { type: String },
-        expiresAt: { type: Date }
+        default: true
     },
     // 🔑 Add these for reset password
     resetPasswordToken: { type: String },

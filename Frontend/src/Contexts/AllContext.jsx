@@ -20,7 +20,7 @@ const AllContext = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [localCart, setLocalCart] = useState([]);
-  
+
   // Load local cart from localStorage on initial load
   useEffect(() => {
     const savedCart = localStorage.getItem('localCartItems');
@@ -42,7 +42,7 @@ const AllContext = ({ children }) => {
         try {
           // Set the auth token in axios headers
           axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-          
+
           // Fetch user data
           const response = await axios.get(`${API}/user/profile`);
           setUser(response.data.user);
@@ -63,31 +63,32 @@ const AllContext = ({ children }) => {
     try {
       const response = await axios.post(`${API}/user/login`, { email, password }, { withCredentials: true });
       const { token, user } = response.data;
-      
+
       if (token) {
         localStorage.setItem('token', token);
         axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
       }
-      
+
       // Update authentication state
       setUser(user);
       setIsAuthenticated(true);
-      
-      console.log('Login successful, authentication state updated:', { user, isAuthenticated: true });
+
+      // console.log('Login successful, authentication state updated:', { user, isAuthenticated: true });
       return { success: true, user };
     } catch (error) {
       console.error('Login error:', error.response?.data);
-      
-      if (error.response?.data?.needsVerification) {
-        return { 
-          success: false, 
-          needsVerification: true, 
-          userId: error.response.data.userId,
-          error: error.response?.data?.message || 'Email not verified' 
-        };
-      }
       return { success: false, error: error.response?.data?.message || 'Login failed' };
     }
+  };
+
+  // Set auth state directly from a signup response (token + user)
+  const setAuthFromResponse = (token, userData) => {
+    if (token) {
+      localStorage.setItem('token', token);
+      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+    }
+    setUser(userData);
+    setIsAuthenticated(true);
   };
 
   const logout = () => {
@@ -143,7 +144,8 @@ const AllContext = ({ children }) => {
     loading,
     login,
     logout,
-    register
+    register,
+    setAuthFromResponse
   };
 
   return (
